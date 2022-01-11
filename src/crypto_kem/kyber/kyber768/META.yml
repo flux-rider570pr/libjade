@@ -19,8 +19,7 @@ implementations:
           operating_systems:
               - Linux
               - Darwin
-          required_flags:
-              - aes
+          required_flags: # FIXME
               - avx2
               - bmi2
               - popcnt
@@ -31,8 +30,7 @@ implementations:
           operating_systems:
               - Linux
               - Darwin
-          required_flags: # FIXME
-              - aes
+          required_flags:
               - avx2
               - bmi2
               - popcnt
