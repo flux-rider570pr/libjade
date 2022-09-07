@@ -13,10 +13,11 @@ fn __indcpa_keypair(reg u64 pkp, reg u64 skp)
   stack u8[64] buf;
   stack u8[KYBER_SYMBYTES] publicseed noiseseed;
   stack u8[32] inbuf;
-  reg u8 c;
+  reg u64 i, j;
   reg u64 zero;
   reg u8 nonce;
-  reg u64 i, j;
+  reg u8 c;
+  inline int k;
 
   spkp = pkp;
   sskp = skp;
@@ -31,7 +32,7 @@ fn __indcpa_keypair(reg u64 pkp, reg u64 skp)
     i += 1;
   }
 
-  buf = _sha3512_32(buf, inbuf);
+  buf = _isha3_512_32(buf, inbuf);
 
   i = 0;
   j = KYBER_SYMBYTES;
@@ -49,29 +50,27 @@ fn __indcpa_keypair(reg u64 pkp, reg u64 skp)
   a = __gen_matrix(publicseed, zero);
 
   nonce = 0;
-  skpv[0:KYBER_N] = _poly_getnoise(skpv[0:KYBER_N], noiseseed, nonce);
+  skpv[0:KYBER_N] = _poly_getnoise_eta1(skpv[0:KYBER_N], noiseseed, nonce);
   nonce = 1;
-  skpv[KYBER_N:KYBER_N] = _poly_getnoise(skpv[KYBER_N:KYBER_N], noiseseed, nonce);
+  skpv[KYBER_N:KYBER_N] = _poly_getnoise_eta1(skpv[KYBER_N:KYBER_N], noiseseed, nonce);
   nonce = 2;
-  skpv[2*KYBER_N:KYBER_N] = _poly_getnoise(skpv[2*KYBER_N:KYBER_N], noiseseed, nonce);
-
+  skpv[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(skpv[2*KYBER_N:KYBER_N], noiseseed, nonce);
 
   nonce = 3;
-  e[0:KYBER_N] = _poly_getnoise(e[0:KYBER_N], noiseseed, nonce);
+  e[0:KYBER_N] = _poly_getnoise_eta1(e[0:KYBER_N], noiseseed, nonce);
   nonce = 4;
-  e[KYBER_N:KYBER_N] = _poly_getnoise(e[KYBER_N:KYBER_N], noiseseed, nonce);
+  e[KYBER_N:KYBER_N] = _poly_getnoise_eta1(e[KYBER_N:KYBER_N], noiseseed, nonce);
   nonce = 5;
-  e[2*KYBER_N:KYBER_N] = _poly_getnoise(e[2*KYBER_N:KYBER_N], noiseseed, nonce);
+  e[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(e[2*KYBER_N:KYBER_N], noiseseed, nonce);
 
   skpv = __polyvec_ntt(skpv);
   e    = __polyvec_ntt(e);
 
-  pkpv[0:KYBER_N] = __polyvec_pointwise_acc(a[0:KYBER_VECN], skpv);
-  pkpv[0:KYBER_N] = _poly_frommont(pkpv[0:KYBER_N]);
-  pkpv[KYBER_N:KYBER_N] = __polyvec_pointwise_acc(a[KYBER_VECN:KYBER_VECN], skpv);
-  pkpv[KYBER_N:KYBER_N] = _poly_frommont(pkpv[KYBER_N:KYBER_N]);
-  pkpv[2*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(a[2*KYBER_VECN:KYBER_VECN], skpv);
-  pkpv[2*KYBER_N:KYBER_N] = _poly_frommont(pkpv[2*KYBER_N:KYBER_N]);
+  for k=0 to KYBER_K
+  {
+    pkpv[k*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(a[k*KYBER_VECN:KYBER_VECN], skpv);
+    pkpv[k*KYBER_N:KYBER_N] = _poly_frommont(pkpv[k*KYBER_N:KYBER_N]);
+  }
 
   pkpv = __polyvec_add2(pkpv, e);
   pkpv = __polyvec_reduce(pkpv);
@@ -99,13 +98,14 @@ fn __indcpa_enc_0(stack u64 s_ctp, reg ptr u8[32] msgp, reg u64 pkp, reg ptr u8[
   stack ptr u8[KYBER_SYMBYTES] s_seed;
   stack u16[KYBER_VECN] pkpv sp ep bp;
   stack u16[KYBER_K*KYBER_VECN] aat;
-  stack u16[KYBER_N] k poly epp v;
+  stack u16[KYBER_N] k epp v;
   stack u8[KYBER_SYMBYTES] publicseed;
   reg ptr u8[KYBER_SYMBYTES] lseed;
-  reg u64 i j;
+  reg u64 i;
   reg u64 ctp;
   reg u16 t;
   reg u8 c nonce;
+  inline int j;
 
   lseed = noiseseed;
 
@@ -127,33 +127,34 @@ fn __indcpa_enc_0(stack u64 s_ctp, reg ptr u8[32] msgp, reg u64 pkp, reg ptr u8[
 
   s_seed = lseed;
   nonce = 0;
-  sp[0:KYBER_N] = _poly_getnoise(sp[0:KYBER_N], lseed, nonce);
+  sp[0:KYBER_N] = _poly_getnoise_eta1(sp[0:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 1;
-  sp[KYBER_N:KYBER_N] = _poly_getnoise(sp[KYBER_N:KYBER_N], lseed, nonce);
+  sp[KYBER_N:KYBER_N] = _poly_getnoise_eta1(sp[KYBER_N:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 2;
-  sp[2*KYBER_N:KYBER_N] = _poly_getnoise(sp[2*KYBER_N:KYBER_N], lseed, nonce);
+  sp[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(sp[2*KYBER_N:KYBER_N], lseed, nonce);
 
   lseed = s_seed;
   nonce = 3;
-  ep[0:KYBER_N] = _poly_getnoise(ep[0:KYBER_N], lseed, nonce);
+  ep[0:KYBER_N] = _poly_getnoise_eta1(ep[0:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 4;
-  ep[KYBER_N:KYBER_N] = _poly_getnoise(ep[KYBER_N:KYBER_N], lseed, nonce);
+  ep[KYBER_N:KYBER_N] = _poly_getnoise_eta1(ep[KYBER_N:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 5;
-  ep[2*KYBER_N:KYBER_N] = _poly_getnoise(ep[2*KYBER_N:KYBER_N], lseed, nonce);
+  ep[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(ep[2*KYBER_N:KYBER_N], lseed, nonce);
 
   lseed = s_seed;
   nonce = 6;
-  epp = _poly_getnoise(epp, lseed, nonce);
+  epp = _poly_getnoise_eta1(epp, lseed, nonce);
 
   sp = __polyvec_ntt(sp);
     
-  bp[0:KYBER_N] = __polyvec_pointwise_acc(aat[0:KYBER_VECN], sp);
-  bp[KYBER_N:KYBER_N]= __polyvec_pointwise_acc(aat[KYBER_VECN:KYBER_VECN], sp);
-  bp[2*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(aat[2*KYBER_VECN:KYBER_VECN], sp);
+  for j=0 to KYBER_K
+  {
+    bp[j*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(aat[j*KYBER_VECN:KYBER_VECN], sp);
+  }
   
   v = __polyvec_pointwise_acc(pkpv, sp);
 
@@ -182,10 +183,10 @@ fn __indcpa_enc_1(reg ptr u8[KYBER_INDCPA_BYTES] ctp, reg ptr u8[KYBER_INDCPA_MS
   stack u16[KYBER_N] k poly epp v;
   stack u8[KYBER_SYMBYTES] publicseed;
   reg ptr u8[KYBER_SYMBYTES] lseed;
-  reg u64 i j;
+  reg u64 i;
   reg u16 t;
   reg u8 c nonce;
-
+  inline int j;
 
   s_ctp = ctp;
   lseed = noiseseed;
@@ -208,33 +209,34 @@ fn __indcpa_enc_1(reg ptr u8[KYBER_INDCPA_BYTES] ctp, reg ptr u8[KYBER_INDCPA_MS
 
   s_seed = lseed;
   nonce = 0;
-  sp[0:KYBER_N] = _poly_getnoise(sp[0:KYBER_N], s_seed, nonce);
+  sp[0:KYBER_N] = _poly_getnoise_eta1(sp[0:KYBER_N], s_seed, nonce);
   lseed = s_seed;
   nonce = 1;
-  sp[KYBER_N:KYBER_N] = _poly_getnoise(sp[KYBER_N:KYBER_N], s_seed, nonce);
+  sp[KYBER_N:KYBER_N] = _poly_getnoise_eta1(sp[KYBER_N:KYBER_N], s_seed, nonce);
   lseed = s_seed;
   nonce = 2;
-  sp[2*KYBER_N:KYBER_N] = _poly_getnoise(sp[2*KYBER_N:KYBER_N], lseed, nonce);
+  sp[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(sp[2*KYBER_N:KYBER_N], lseed, nonce);
 
   lseed = s_seed;
   nonce = 3;
-  ep[0:KYBER_N] = _poly_getnoise(ep[0:KYBER_N], lseed, nonce);
+  ep[0:KYBER_N] = _poly_getnoise_eta1(ep[0:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 4;
-  ep[KYBER_N:KYBER_N] = _poly_getnoise(ep[KYBER_N:KYBER_N], lseed, nonce);
+  ep[KYBER_N:KYBER_N] = _poly_getnoise_eta1(ep[KYBER_N:KYBER_N], lseed, nonce);
   lseed = s_seed;
   nonce = 5;
-  ep[2*KYBER_N:KYBER_N] = _poly_getnoise(ep[2*KYBER_N:KYBER_N], lseed, nonce);
+  ep[2*KYBER_N:KYBER_N] = _poly_getnoise_eta1(ep[2*KYBER_N:KYBER_N], lseed, nonce);
 
   lseed = s_seed;
   nonce = 6;
-  epp = _poly_getnoise(epp, lseed, nonce);
+  epp = _poly_getnoise_eta1(epp, lseed, nonce);
 
   sp = __polyvec_ntt(sp);
     
-  bp[0:KYBER_N] = __polyvec_pointwise_acc(aat[0:KYBER_VECN], sp);
-  bp[KYBER_N:KYBER_N]= __polyvec_pointwise_acc(aat[KYBER_VECN:KYBER_VECN], sp);
-  bp[2*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(aat[2*KYBER_VECN:KYBER_VECN], sp);
+  for j=0 to KYBER_K
+  {
+    bp[j*KYBER_N:KYBER_N] = __polyvec_pointwise_acc(aat[j*KYBER_VECN:KYBER_VECN], sp);
+  }
   
   v = __polyvec_pointwise_acc(pkpv, sp);
 
